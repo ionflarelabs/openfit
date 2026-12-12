@@ -10,6 +10,15 @@ and no subscription, no account and no ads.
 >
 > 💬 **Community:** questions, workouts and ideas on [r/OpenFitHome](https://www.reddit.com/r/OpenFitHome).
 
+## What's new in 0.8.0
+
+- **Android TV and Google TV (experimental).** OpenFit now shows up on a TV box's home screen, and every
+  screen can be used with a remote: a clear focus ring shows where you are, search fields no longer trap
+  the arrow keys, and the menu, cards and buttons can all be reached with the D-pad. Pressing OK on the
+  remote can't start or pause a run by accident; the seek bar skips 30 seconds with left and right.
+  Asked for in [ionflarelabs/openfit#2](https://github.com/ionflarelabs/openfit/issues/2); tested with a
+  D-pad on a tablet, not yet on a TV box.
+
 ## What's new in 0.7.0
 
 - **Standard FTMS treadmills (experimental).** Treadmills that speak the Bluetooth Fitness Machine
@@ -182,7 +191,8 @@ Run through a 3D landscape with no video: pick the place, the time of day and th
 ## Get started
 
 1. Download `OpenFit-<version>.apk` from the [latest release](../../releases/latest) and install it on an
-   Android tablet (Android 9 or later; a 10-inch or larger landscape tablet works best). Android asks you
+   Android tablet (Android 9 or later; a 10-inch or larger landscape tablet works best), or an Android TV
+   or Google TV box (experimental). Android asks you
    to allow installs from your browser or file manager the first time.
 2. Clip on the treadmill's safety key, open OpenFit and tap **Devices** to find the console. No pairing is
    needed.
