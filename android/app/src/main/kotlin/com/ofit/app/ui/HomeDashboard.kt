@@ -1,5 +1,7 @@
 package com.ofit.app.ui
 
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -52,6 +54,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -155,6 +162,7 @@ fun HomeDashboard(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
                     .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(accent.copy(alpha = 0.45f), Color(0xFF1A1A1A))))
+                    .focusProperties { canFocus = false } // TV remote: Start and Plan cover it (issue #2)
                     .clickable(onClick = onPlans)
                     .padding(horizontal = 24.dp, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -231,7 +239,7 @@ fun HomeDashboard(
                 PosterCard(
                     title = template.name, detail = template.description,
                     onClick = { if (blank) onTemplate(template) else onPlayTemplate(template) },
-                    corner = if (blank) null else ({ EditCorner { onTemplate(template) } }),
+                    corner = if (blank) null else ({ focus -> EditCorner(focus) { onTemplate(template) } }),
                 ) {
                     WorkoutArt(null, template.steps, accent, Modifier.fillMaxSize())
                 }
@@ -261,9 +269,11 @@ private fun HeroCarousel(
     onEdit: (SavedWorkout) -> Unit,
 ) {
     val pager = rememberPagerState { featured.size }
+    // A TV remote's focus inside the hero holds the carousel still, so the focused page stays.
+    var focusInside by remember { mutableStateOf(false) }
     // Turns by itself every 8 s, like a featured row; a swipe takes over.
-    LaunchedEffect(featured.size) {
-        while (featured.size > 1) {
+    LaunchedEffect(featured.size, focusInside) {
+        while (featured.size > 1 && !focusInside) {
             delay(8_000)
             pager.animateScrollToPage((pager.currentPage + 1) % featured.size)
         }
@@ -274,12 +284,14 @@ private fun HeroCarousel(
         Modifier
             .fillMaxWidth()
             .height(400.dp)
-            .clip(RoundedCornerShape(28.dp)),
+            .clip(RoundedCornerShape(28.dp))
+            .onFocusChanged { focusInside = it.hasFocus },
     ) {
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
             val saved = featured[page]
             val p = saved.program
-            Box(Modifier.fillMaxSize().clickable { onOpen(saved) }) {
+            // A touch on the card opens it; a TV remote skips the card and lands on Start instead.
+            Box(Modifier.fillMaxSize().focusProperties { canFocus = false }.clickable { onOpen(saved) }) {
                 WorkoutArt(youtubeIdFor(saved.id), p.steps, accent, Modifier.fillMaxSize(), hiRes = true)
                 // Scrims: dark on the left for the text, and a fade into the page at the bottom.
                 Box(
@@ -432,10 +444,18 @@ private fun PosterCard(
     title: String,
     detail: String,
     onClick: () -> Unit,
-    corner: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
+    corner: (@Composable androidx.compose.foundation.layout.BoxScope.(Modifier) -> Unit)? = null,
     art: @Composable () -> Unit,
 ) {
-    Column(Modifier.width(300.dp).clickable(onClick = onClick)) {
+    // A TV remote (issue #2): right from the poster reaches its corner button, and left comes back.
+    val posterFocus = remember { FocusRequester() }
+    val cornerFocus = remember { FocusRequester() }
+    Column(
+        Modifier.width(300.dp)
+            .focusRequester(posterFocus)
+            .focusProperties { if (corner != null) right = cornerFocus }
+            .clickable(onClick = onClick),
+    ) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -447,7 +467,7 @@ private fun PosterCard(
                 ),
         ) {
             art()
-            corner?.invoke(this)
+            corner?.invoke(this, Modifier.focusRequester(cornerFocus).focusProperties { left = posterFocus })
         }
         Spacer(Modifier.height(8.dp))
         Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -607,7 +627,7 @@ private fun lengthText(seconds: Int): String = if (seconds < 60) "$seconds s" el
 
 /** A small pencil in the corner of a poster: edit instead of play. */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.EditCorner(onClick: () -> Unit) {
+private fun androidx.compose.foundation.layout.BoxScope.EditCorner(focus: Modifier, onClick: () -> Unit) {
     Box(
         Modifier
             .align(Alignment.TopEnd)
@@ -615,6 +635,7 @@ private fun androidx.compose.foundation.layout.BoxScope.EditCorner(onClick: () -
             .size(40.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(Color(0xAA0D0D0D))
+            .then(focus)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

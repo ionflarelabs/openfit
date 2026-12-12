@@ -1,5 +1,6 @@
 package com.ofit.app.workout
 
+import com.ofit.app.ui.theme.remoteTextField
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -156,7 +157,7 @@ fun VisualEditorScreen(
                 onValueChange = { name = it.take(80) },
                 label = { Text("Workout name") },
                 singleLine = true,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).remoteTextField(),
             )
             OutlinedButton(onClick = { undo.removeLastOrNull()?.let { steps.clear(); steps.addAll(it) } }, enabled = undo.isNotEmpty()) {
                 Text("Undo")

@@ -1,5 +1,6 @@
 package com.ofit.app.ui
 
+import com.ofit.app.ui.theme.remoteTextField
 import androidx.compose.material3.Icon
 
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
@@ -287,6 +288,7 @@ fun OfitApp(
                     },
                     onUnits = controller.settings::setUnits,
                     onFullscreen = controller.settings::setFullscreen,
+                    open = drawerState.targetValue == androidx.compose.material3.DrawerValue.Open,
                 )
             }
         },
@@ -1150,7 +1152,7 @@ private fun ControlScreen(
                 value = unlockHex,
                 onValueChange = { unlockHex = it },
                 label = { Text("Unlock code (72 hex characters)") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().remoteTextField(),
             )
             Button(
                 onClick = { controller.setUnlock(unlockHex) },
@@ -1337,7 +1339,7 @@ private fun CeilingRow(
             it.toDoubleOrNull()?.let(onChange)
         },
         label = { Text("$label ($unit)") },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().remoteTextField(),
         singleLine = true,
     )
 }

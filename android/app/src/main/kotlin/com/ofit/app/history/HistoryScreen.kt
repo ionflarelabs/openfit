@@ -1,5 +1,9 @@
 package com.ofit.app.history
 
+import com.ofit.app.ui.theme.remoteTextField
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.material.icons.filled.Replay
 
 import androidx.compose.foundation.layout.aspectRatio
@@ -117,7 +121,7 @@ fun HistoryScreen(
                     singleLine = true,
                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Search, contentDescription = null) },
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                    modifier = Modifier.width(280.dp),
+                    modifier = Modifier.width(280.dp).remoteTextField(),
                 )
                 com.ofit.protocol.HistoryFilter.Show.entries.forEach { option ->
                     androidx.compose.material3.FilterChip(selected = show == option, onClick = { show = option }, label = { Text(option.label) })
@@ -229,7 +233,10 @@ private fun EntryCard(
     steps: List<com.ofit.protocol.WorkoutStep> = emptyList(),
     onRepeat: (() -> Unit)? = null,
 ) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+    // A TV remote (issue #2): right from the card reaches its buttons, and left comes back.
+    val cardFocus = androidx.compose.runtime.remember { FocusRequester() }
+    val buttonsFocus = androidx.compose.runtime.remember { FocusRequester() }
+    Card(Modifier.fillMaxWidth().focusRequester(cardFocus).focusProperties { right = buttonsFocus }.clickable(onClick = onOpen)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             // The workout's picture: tap it (or the row) for the charts.
             androidx.compose.foundation.layout.Box(
@@ -271,13 +278,16 @@ private fun EntryCard(
                     "avg bpm" + (entry.maxHeartRate?.let { " · max $it" } ?: ""),
                 )
                 if (onRepeat != null) {
-                    androidx.compose.material3.FilledTonalButton(onClick = onRepeat) {
+                    androidx.compose.material3.FilledTonalButton(onClick = onRepeat, modifier = Modifier.focusRequester(buttonsFocus).focusProperties { left = cardFocus }) {
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Replay, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text("Repeat")
                     }
                 }
-                TextButton(onClick = onDelete) { Text("Delete") }
+                TextButton(
+                    onClick = onDelete,
+                    modifier = if (onRepeat == null) Modifier.focusRequester(buttonsFocus).focusProperties { left = cardFocus } else Modifier,
+                ) { Text("Delete") }
             }
         }
     }

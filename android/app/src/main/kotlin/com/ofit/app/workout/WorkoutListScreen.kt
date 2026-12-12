@@ -1,5 +1,7 @@
 package com.ofit.app.workout
 
+import com.ofit.app.ui.theme.remoteTextField
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Favorite
@@ -326,7 +328,7 @@ fun WorkoutListScreen(
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.width(260.dp),
+                modifier = Modifier.width(260.dp).remoteTextField(),
             )
             listOf("All", "Favourites", "With video", "Under 20 min", "40 min +").forEach { option ->
                 androidx.compose.material3.FilterChip(selected = filter == option, onClick = { filter = option }, label = { Text(option) })
@@ -433,7 +435,12 @@ private fun WorkoutCard(
 ) {
     val p = saved.program
     val accent = MaterialTheme.colorScheme.primary
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onRun), shape = RoundedCornerShape(18.dp)) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+            .focusProperties { canFocus = false } // TV remote: the card's Start button does the same (issue #2)
+            .clickable(onClick = onRun),
+        shape = RoundedCornerShape(18.dp),
+    ) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
             com.ofit.app.browse.WorkoutArt(videoId, p.steps, accent, Modifier.fillMaxSize())
             Badge(formatClock(p.totalDurationSeconds), Modifier.align(Alignment.BottomEnd))

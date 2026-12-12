@@ -1,5 +1,6 @@
 package com.ofit.app.workout
 
+import androidx.compose.ui.focus.focusProperties
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -110,6 +111,7 @@ private fun PlanCard(plan: TrainingPlans.Plan, onPick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+            .focusProperties { canFocus = false } // TV remote: the Choose button does the same (issue #2)
             .clickable(onClick = onPick)
             .padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,

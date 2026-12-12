@@ -1,5 +1,6 @@
 package com.ofit.app.settings
 
+import com.ofit.app.ui.theme.remoteTextField
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -108,7 +109,7 @@ fun AiKeyScreen(secrets: SecretStore, onBack: () -> Unit) {
                             isError = bad,
                             supportingText = if (bad) { { Text("That address cannot be used.") } } else null,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).remoteTextField(),
                         )
                         Button(onClick = { bad = !secrets.setServerUrl(draft) }, enabled = draft.trim() != serverUrl) { Text("Save") }
                         if (serverUrl != com.ofit.protocol.ServerUrl.DEFAULT) {
@@ -176,7 +177,7 @@ fun AiKeyScreen(secrets: SecretStore, onBack: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     isError = error != null,
                     supportingText = { error?.let { Text(it) } },
-                    modifier = Modifier.widthIn(max = 700.dp).fillMaxWidth(),
+                    modifier = Modifier.widthIn(max = 700.dp).fillMaxWidth().remoteTextField(),
                 )
                 Button(
                     onClick = {
@@ -222,7 +223,7 @@ fun AiKeyScreen(secrets: SecretStore, onBack: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     isError = youtubeError != null,
                     supportingText = { youtubeError?.let { Text(it) } },
-                    modifier = Modifier.widthIn(max = 700.dp).fillMaxWidth(),
+                    modifier = Modifier.widthIn(max = 700.dp).fillMaxWidth().remoteTextField(),
                 )
                 Button(
                     onClick = {
@@ -261,7 +262,7 @@ fun AiKeyScreen(secrets: SecretStore, onBack: () -> Unit) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         isError = ownerError != null,
                         supportingText = { ownerError?.let { Text(it) } },
-                        modifier = Modifier.widthIn(max = 700.dp).fillMaxWidth(),
+                        modifier = Modifier.widthIn(max = 700.dp).fillMaxWidth().remoteTextField(),
                     )
                     Button(
                         onClick = {

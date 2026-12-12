@@ -1,5 +1,6 @@
 package com.ofit.app.library
 
+import com.ofit.app.ui.theme.remoteTextField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -132,7 +133,7 @@ fun LibraryScreen(
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.width(320.dp),
+                modifier = Modifier.width(320.dp).remoteTextField(),
             )
             CommunityFilter.entries.forEach { option ->
                 FilterChip(selected = filter == option, onClick = { filter = option }, label = { Text(option.label) })

@@ -1,5 +1,6 @@
 package com.ofit.app.heart
 
+import com.ofit.app.ui.theme.remoteTextField
 import com.ofit.app.ui.MenuButton
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.foundation.layout.size
@@ -282,7 +283,7 @@ private fun AboutYouCard(manager: HeartRateManager) {
                     label = { Text(if (imperial) "Weight (lb)" else "Weight (kg)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.width(150.dp),
+                    modifier = Modifier.width(150.dp).remoteTextField(),
                 )
                 listOf(com.ofit.protocol.Sex.FEMALE to "Female", com.ofit.protocol.Sex.MALE to "Male", null to "Not given")
                     .forEach { (option, label) ->

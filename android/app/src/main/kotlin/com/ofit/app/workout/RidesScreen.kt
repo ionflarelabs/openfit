@@ -1,5 +1,6 @@
 package com.ofit.app.workout
 
+import com.ofit.app.ui.theme.remoteTextField
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -128,7 +129,7 @@ fun RidesScreen(ftpWatts: Int?, onPick: (RideProgram) -> Unit, onBack: () -> Uni
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.width(260.dp),
+                modifier = Modifier.width(260.dp).remoteTextField(),
             )
             listOf("All", "Under 40 min", "40 min +").forEach { option ->
                 FilterChip(selected = filter == option, onClick = { filter = option }, label = { Text(option) })

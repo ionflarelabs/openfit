@@ -1,5 +1,6 @@
 package com.ofit.app.workout
 
+import com.ofit.app.ui.theme.remoteTextField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -133,7 +134,7 @@ fun RideVideosScreen(ftpWatts: Int?, onGo: (String, RideProgram) -> Unit, onBack
         AlertDialog(
             onDismissRequest = { pasting = false },
             title = { Text("YouTube link") },
-            text = { OutlinedTextField(value = link, onValueChange = { link = it; bad = false }, label = { Text("Link to a virtual ride") }, isError = bad, singleLine = true) },
+            text = { OutlinedTextField(value = link, onValueChange = { link = it; bad = false }, label = { Text("Link to a virtual ride") }, isError = bad, singleLine = true, modifier = Modifier.remoteTextField()) },
             confirmButton = {
                 TextButton(onClick = {
                     val id = parseYouTubeId(link)

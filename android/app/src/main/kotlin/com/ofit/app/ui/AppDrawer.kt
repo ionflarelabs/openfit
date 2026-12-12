@@ -1,4 +1,6 @@
 package com.ofit.app.ui
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
@@ -81,10 +83,24 @@ fun AppDrawerContent(
     onGo: (AppScreen) -> Unit,
     onUnits: (UnitSystem) -> Unit,
     onFullscreen: (Boolean) -> Unit,
+    /** Whether the menu is open: a TV remote's focus moves into it, and back out when it shuts. */
+    open: Boolean = false,
 ) {
     val accent = MaterialTheme.colorScheme.primary
+    val firstItem = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    var focusInside by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(open) {
+        if (open) {
+            // Only takes with a remote or keyboard: in touch mode nothing here is focusable.
+            kotlinx.coroutines.delay(80)
+            runCatching { firstItem.requestFocus() }
+        } else if (focusInside) {
+            focusManager.clearFocus()
+        }
+    }
     ModalDrawerSheet(
-        modifier = Modifier.width(360.dp),
+        modifier = Modifier.width(360.dp).onFocusChanged { focusInside = it.hasFocus },
         drawerContainerColor = Color(0xFF111116),
         drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
     ) {
@@ -105,6 +121,7 @@ fun AppDrawerContent(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color(0x1FFFFFFF))
+                            .focusRequester(firstItem)
                             .clickable { onGo(AppScreen.Profiles) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
