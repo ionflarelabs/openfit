@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -251,7 +252,8 @@ fun RideScreen(program: RideProgram, ftpWatts: Int?, weightKg: Double?, onSaveFt
                 onTakenOver = { mutedForMusic = true },
             )
             Box(
-                Modifier.fillMaxSize().clickable(
+                // Touch only: a TV remote starts the ride from its Start button, never from this (issue #2).
+                Modifier.fillMaxSize().focusProperties { canFocus = false }.clickable(
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
                     onClick = { if (snap.phase == RideEngine.Phase.NOT_STARTED) engine.start() },
                 ),
@@ -602,6 +604,7 @@ private fun RideCard(
 ) {
     Column(
         modifier.width(width).height(326.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xB30A0E17)).border(1.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+            .focusProperties { canFocus = false }
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),

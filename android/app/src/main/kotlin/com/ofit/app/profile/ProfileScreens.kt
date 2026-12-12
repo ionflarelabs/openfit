@@ -1,5 +1,6 @@
 package com.ofit.app.profile
 
+import com.ofit.app.ui.theme.remoteTextField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -310,6 +311,7 @@ fun ProfileEditDialog(
                         onValueChange = { name = it.take(20) },
                         label = { Text("Name") },
                         singleLine = true,
+                        modifier = Modifier.remoteTextField(),
                     )
                 }
                 Text("Colour (also the app's theme colour)", style = MaterialTheme.typography.labelLarge)
@@ -364,7 +366,7 @@ fun ProfileEditDialog(
                             label = { Text("Age") },
                             singleLine = true,
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                            modifier = Modifier.width(100.dp),
+                            modifier = Modifier.width(100.dp).remoteTextField(),
                         )
                         OutlinedTextField(
                             value = weightText,
@@ -372,7 +374,7 @@ fun ProfileEditDialog(
                             label = { Text(if (imperial) "Weight (lb)" else "Weight (kg)") },
                             singleLine = true,
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                            modifier = Modifier.width(140.dp),
+                            modifier = Modifier.width(140.dp).remoteTextField(),
                         )
                         OutlinedTextField(
                             value = maxText,
@@ -380,7 +382,7 @@ fun ProfileEditDialog(
                             label = { Text("Max HR") },
                             singleLine = true,
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                            modifier = Modifier.width(110.dp),
+                            modifier = Modifier.width(110.dp).remoteTextField(),
                         )
                     }
                     Text(
@@ -396,7 +398,7 @@ fun ProfileEditDialog(
                         supportingText = { Text("For cycling power zones. Blank if you do not cycle.") },
                         singleLine = true,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                        modifier = Modifier.width(260.dp),
+                        modifier = Modifier.width(260.dp).remoteTextField(),
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(com.ofit.protocol.Sex.FEMALE to "Female", com.ofit.protocol.Sex.MALE to "Male", null to "Not given").forEach { (option, label) ->

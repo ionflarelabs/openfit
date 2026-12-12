@@ -1,5 +1,9 @@
 package com.ofit.app.workout
 
+import com.ofit.app.ui.theme.remoteTextField
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -234,7 +238,7 @@ fun CoachDesigner(
                             singleLine = true,
                             placeholder = { Text(CoachPersona.DEFAULT_NAME) },
                             supportingText = { Text("Shown with the coach's captions") },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().remoteTextField(),
                         )
                     }
                 }
@@ -410,11 +414,16 @@ private fun VoicePicker(choice: CoachChoice, persona: CoachPersona, onPersona: (
 
 @Composable
 private fun VoiceRow(label: String, detail: String, selected: Boolean, onPick: () -> Unit, onHear: () -> Unit) {
+    // A TV remote (issue #2): right from the row reaches "Hear it", and left comes back.
+    val rowFocus = androidx.compose.runtime.remember { FocusRequester() }
+    val hearFocus = androidx.compose.runtime.remember { FocusRequester() }
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color(0x14FFFFFF))
+            .focusRequester(rowFocus)
+            .focusProperties { right = hearFocus }
             .clickable(onClick = onPick)
             .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -424,7 +433,7 @@ private fun VoiceRow(label: String, detail: String, selected: Boolean, onPick: (
             Text(detail, fontSize = 12.sp, color = Color(0x99FFFFFF))
         }
         if (selected) Icon(Icons.Filled.Check, contentDescription = "Chosen", modifier = Modifier.padding(end = 8.dp))
-        OutlinedButton(onClick = onHear) { Text("Hear it") }
+        OutlinedButton(onClick = onHear, modifier = Modifier.focusRequester(hearFocus).focusProperties { left = rowFocus }) { Text("Hear it") }
     }
 }
 

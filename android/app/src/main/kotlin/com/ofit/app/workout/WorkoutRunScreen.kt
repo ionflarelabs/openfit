@@ -1,5 +1,6 @@
 package com.ofit.app.workout
 
+import com.ofit.app.ui.theme.remoteTextField
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.zIndex
 
@@ -447,6 +449,9 @@ fun WorkoutRunScreen(
             Box(
                 Modifier
                     .fillMaxSize()
+                    // Touch only: a TV remote never lands on this invisible full-screen target, where
+                    // OK would start the run (issue #2). The remote starts it from the Start button.
+                    .focusProperties { canFocus = false }
                     .clickable(
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                         indication = null,
@@ -778,6 +783,7 @@ fun WorkoutRunScreen(
                         label = { Text("YouTube link") },
                         isError = linkError,
                         singleLine = true,
+                        modifier = Modifier.remoteTextField(),
                     )
                 },
                 confirmButton = {

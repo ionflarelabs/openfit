@@ -1,5 +1,6 @@
 package com.ofit.app.workout
 
+import com.ofit.app.ui.theme.remoteTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -79,7 +80,7 @@ fun WorkoutEditorScreen(
             value = name,
             onValueChange = { name = it },
             label = { Text("Name") },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().remoteTextField(),
             singleLine = true,
         )
 
@@ -213,7 +214,7 @@ private fun StepRow(
                     label = { Text(units.speedUnit) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).remoteTextField(),
                 )
                 OutlinedTextField(
                     value = incline,
@@ -224,7 +225,7 @@ private fun StepRow(
                     label = { Text("incline %") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).remoteTextField(),
                 )
                 OutlinedTextField(
                     value = duration,
@@ -235,7 +236,7 @@ private fun StepRow(
                     label = { Text("seconds") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).remoteTextField(),
                 )
             }
         }

@@ -1,5 +1,11 @@
 package com.ofit.app.workout
 
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Close
 
@@ -1027,6 +1033,7 @@ private fun HudInclineCard(
             .background(HudColors.glassPanel)
             .border(BorderStroke(1.dp, borderCol), RoundedCornerShape(20.dp))
             // A tap on the card's own gaps is the card's: it must not reach the video and pause the workout.
+            .focusProperties { canFocus = false } // a touch catcher only; a TV remote skips it (issue #2)
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1148,6 +1155,7 @@ private fun HudSuggestedCard(
             .clip(RoundedCornerShape(20.dp))
             .background(HudColors.glassPanel)
             .border(BorderStroke(1.dp, HudColors.glassBorder), RoundedCornerShape(20.dp))
+            .focusProperties { canFocus = false } // a touch catcher only; a TV remote skips it (issue #2)
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
             .padding(horizontal = 12.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1200,6 +1208,7 @@ private fun HudSpeedCard(
             .background(HudColors.glassPanel)
             .border(BorderStroke(1.dp, borderCol), RoundedCornerShape(20.dp))
             // A tap on the card's own gaps is the card's: it must not reach the video and pause the workout.
+            .focusProperties { canFocus = false } // a touch catcher only; a TV remote skips it (issue #2)
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1362,10 +1371,24 @@ private fun HudProgressBar(snapshot: WorkoutEngineSnapshot, modifier: Modifier =
             color = Color.White,
             fontWeight = FontWeight.Bold,
         )
+        val seekFocus = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Box(
             Modifier
                 .weight(1f)
                 .height(36.dp)
+                // A TV remote (issue #2): focus the bar, then left and right skip 30 s.
+                .onKeyEvent { e ->
+                    if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown || !active) return@onKeyEvent false
+                    val step = when (e.key) {
+                        androidx.compose.ui.input.key.Key.DirectionLeft -> -30_000L
+                        androidx.compose.ui.input.key.Key.DirectionRight -> 30_000L
+                        else -> return@onKeyEvent false
+                    }
+                    onSeek((snapshot.totalElapsedMillis + step).coerceIn(0L, currentTotal.toLong()))
+                    true
+                }
+                .indication(seekFocus, androidx.compose.foundation.LocalIndication.current)
+                .focusable(enabled = active, interactionSource = seekFocus)
                 .pointerInput(Unit) {
                     detectTapGestures { o ->
                         if (active) onSeek((currentTotal * (o.x / size.width).coerceIn(0f, 1f)).toLong())
@@ -2327,6 +2350,8 @@ private fun HudHiddenOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
+            // Touch only: a TV remote uses the Show button instead of an invisible full-screen target.
+            .focusProperties { canFocus = false }
             .clickable(
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                 indication = null,

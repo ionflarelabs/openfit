@@ -1,5 +1,6 @@
 package com.ofit.app.workout
 
+import com.ofit.app.ui.theme.remoteTextField
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -225,7 +226,7 @@ private fun SeriesMenu(
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).remoteTextField(),
             singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             placeholder = { Text("Search series, countries and places") },
@@ -587,9 +588,9 @@ private fun SeriesCreator(saved: List<SavedWorkout>, onSave: (Series.Show) -> Un
             Modifier.width(560.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            OutlinedTextField(name, { name = it.take(80) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(detail, { detail = it.take(500) }, label = { Text("What it is (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(country, { country = it.take(60) }, label = { Text("Country (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it.take(80) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth().remoteTextField())
+            OutlinedTextField(detail, { detail = it.take(500) }, label = { Text("What it is (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth().remoteTextField())
+            OutlinedTextField(country, { country = it.take(60) }, label = { Text("Country (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth().remoteTextField())
             Text("Type", style = MaterialTheme.typography.titleMedium)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(Series.Kind.entries) { k -> FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) }) }

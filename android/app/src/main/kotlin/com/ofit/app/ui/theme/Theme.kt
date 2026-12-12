@@ -42,6 +42,22 @@ fun OfitTheme(accent: OfitAccent = OfitAccent.LAVENDER, content: @Composable () 
             surface = Color(0xFF0F0F12),
             surfaceVariant = Color(0xFF26262C),
         ),
-        content = content,
-    )
+    ) {
+        // A clear focus ring for TV remotes and keyboards (issue #2); the ripple stays for touch.
+        // Material's buttons draw their own ripple: a much stronger focus tint makes them stand out
+        // to a remote too (touch feedback stays as it was).
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.foundation.LocalIndication provides FocusRing(Color.White, androidx.compose.material3.ripple()),
+            androidx.compose.material3.LocalRippleConfiguration provides androidx.compose.material3.RippleConfiguration(
+                rippleAlpha = androidx.compose.material.ripple.RippleAlpha(
+                    draggedAlpha = 0.16f,
+                    focusedAlpha = 0.5f,
+                    hoveredAlpha = 0.08f,
+                    pressedAlpha = 0.12f,
+                ),
+            ),
+            content = content,
+        )
+    }
 }

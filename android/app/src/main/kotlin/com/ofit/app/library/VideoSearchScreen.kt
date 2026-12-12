@@ -1,5 +1,6 @@
 package com.ofit.app.library
 
+import com.ofit.app.ui.theme.remoteTextField
 import androidx.compose.material.icons.filled.PlayArrow
 
 import androidx.compose.foundation.layout.aspectRatio
@@ -158,7 +159,7 @@ fun VideoSearchScreen(
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).remoteTextField(),
             )
             Button(
                 onClick = { onSearch(query) },
