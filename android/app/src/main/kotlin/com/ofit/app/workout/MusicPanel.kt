@@ -23,27 +23,48 @@ object OutsideMusic {
         "com.aspiro.tidal" to "Tidal",
         "com.soundcloud.android" to "SoundCloud",
         "com.audible.application" to "Audible",
+        // Their TV apps (issue #5): on Android TV and Google TV these are separate apps, with
+        // their own package (each one checked on the Play Store, 2026-12-17).
+        "com.spotify.tv.android" to "Spotify",
+        "com.google.android.youtube.tvmusic" to "YouTube Music",
+        "com.amazon.music.tv" to "Amazon Music",
+        "com.pandora.android.atv" to "Pandora",
     )
 
     /** Always offered, installed or not (a tap opens its Play Store page when it isn't). */
     private const val SPOTIFY = "com.spotify.music"
+    /** Spotify's app for Android TV and Google TV: the one offered on a TV. */
+    private const val SPOTIFY_TV = "com.spotify.tv.android"
 
     private const val PREFS = "ofit_music"
     private const val KEY_APP = "app"
 
     data class App(val packageName: String, val label: String, val installed: Boolean = true)
 
+    /** Whether this is a TV (Android TV, Google TV), where apps start from the TV home screen. */
+    private fun isTv(context: Context): Boolean =
+        context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+
+    /**
+     * How to open an app: its phone or tablet launcher entry, or else its TV one. A TV-only app
+     * (Spotify's TV app is one) has only the TV entry, so it was neither listed nor opened (issue #5).
+     */
+    private fun launchIntent(pm: android.content.pm.PackageManager, pkg: String): Intent? =
+        pm.getLaunchIntentForPackage(pkg) ?: pm.getLeanbackLaunchIntentForPackage(pkg)
+
     /** Installed music apps: the known ones, then any other app that says it is a music player. */
     fun installed(context: Context): List<App> {
         val pm = context.packageManager
-        val known = KNOWN.filter { (pkg, _) -> pm.getLaunchIntentForPackage(pkg) != null }.map { (pkg, label) -> App(pkg, label) }
+        val known = KNOWN.filter { (pkg, _) -> launchIntent(pm, pkg) != null }.map { (pkg, label) -> App(pkg, label) }
         val others = runCatching {
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC), 0)
                 .map { App(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
         }.getOrDefault(emptyList())
         val all = (known + others).distinctBy { it.packageName }
             .filterNot { it.packageName == context.packageName }
-        return if (all.any { it.packageName == SPOTIFY }) all else all + App(SPOTIFY, "Spotify", installed = false)
+        if (all.any { it.packageName == SPOTIFY || it.packageName == SPOTIFY_TV }) return all
+        // Not installed: offer the Spotify that fits the device, so the Play Store page is one it can install.
+        return all + App(if (isTv(context)) SPOTIFY_TV else SPOTIFY, "Spotify", installed = false)
     }
 
     /** The music app last opened from here, or null. */
@@ -65,7 +86,7 @@ object OutsideMusic {
             return
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_APP, app.packageName).apply()
-        context.packageManager.getLaunchIntentForPackage(app.packageName)?.let {
+        launchIntent(context.packageManager, app.packageName)?.let {
             it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             runCatching { context.startActivity(it) }
         }
@@ -122,6 +143,13 @@ object OutsideMusic {
     /** Whether the runner has let OpenFit see what is playing (Android notification access). */
     fun hasAccess(context: Context): Boolean =
         androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+    /**
+     * Whether this device has Android's notification access page at all. Most TVs do not, so there
+     * the offer to show the song would open nothing.
+     */
+    fun canAskForAccess(context: Context): Boolean =
+        Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).resolveActivity(context.packageManager) != null
 
     /** Android's page where the runner can allow it. */
     fun openAccessSettings(context: Context) {

@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 
@@ -133,7 +134,8 @@ fun WorldScene(
                 if (webView[0] === old) webView[0] = null
                 old?.destroy()
             },
-            modifier = modifier,
+            // Only a picture: a TV remote never stops here (issue #4).
+            modifier = modifier.focusProperties { canFocus = false },
         )
     }
 }

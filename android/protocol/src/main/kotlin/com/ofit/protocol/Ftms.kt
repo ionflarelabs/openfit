@@ -264,7 +264,15 @@ object Ftms {
     fun pause() = byteArrayOf(0x08, 0x02)
 
     /** Target speed, km/h (resolution 0.01), for a treadmill or a bike that takes one. */
-    fun setTargetSpeed(kph: Double) = byteArrayOf(0x02) + u16le((kph * 100).toInt().coerceIn(0, 0xFFFF))
+    fun setTargetSpeed(kph: Double) = byteArrayOf(0x02) + u16le(Math.round(kph * 100).toInt().coerceIn(0, 0xFFFF))
+
+    /** The speed, in km/h as written, in a [setTargetSpeed] command; null for any other command. */
+    fun targetSpeedIn(payload: ByteArray): Double? =
+        if (payload.size == 3 && payload[0].toInt() == 0x02) {
+            ((payload[1].toInt() and 0xFF) or ((payload[2].toInt() and 0xFF) shl 8)) * 0.01
+        } else {
+            null
+        }
 
     /** Target inclination, percent (resolution 0.1, may be negative). */
     fun setTargetInclination(percent: Double) = byteArrayOf(0x03) + s16le(Math.round(percent * 10).toInt())

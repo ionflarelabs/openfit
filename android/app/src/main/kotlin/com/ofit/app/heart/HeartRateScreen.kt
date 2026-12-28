@@ -73,7 +73,7 @@ fun HeartRateScreen(manager: HeartRateManager, onBack: () -> Unit, embedded: Boo
     var maxText by remember(maxHr) { mutableStateOf(maxHr?.toString() ?: "") }
 
     // Embedded in Devices: no header of its own, just the strap side.
-    Column(if (embedded) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+    Column(if (embedded) Modifier.fillMaxWidth() else Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
         if (!embedded) {
             com.ofit.app.ui.ScreenHeader("Heart-rate monitor", "Your monitor, zones and Hold zone", onBack = { manager.stopScan(); onBack() })
             Spacer(Modifier.height(12.dp))

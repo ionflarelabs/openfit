@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.math.abs
 
 /**
  * The engine that runs a programmed workout.
@@ -27,6 +28,12 @@ class WorkoutEngine(
      * "End cool-down" stops it straight away (user request, 2026-11-24).
      */
     private val coolDownFor: (WorkoutEngineSnapshot) -> WorkoutProgram? = { null },
+    /**
+     * Whether the program sets the belt's speed. When it does not (issue #7), the belt starts at a
+     * slow walk and the runner sets every speed, here or with the treadmill's own buttons; the
+     * program still sets the incline, which is then sent on its own so no old speed goes with it.
+     */
+    private val autoSpeed: () -> Boolean = { true },
 ) {
 
     private val _snapshot = MutableStateFlow(WorkoutEngineSnapshot.idle())
@@ -35,6 +42,12 @@ class WorkoutEngine(
     val snapshot: StateFlow<WorkoutEngineSnapshot> = _snapshot.asStateFlow()
 
     private var program: WorkoutProgram? = null
+
+    /** The runner's own speed when the workout was paused, to go back to on Resume (manual speed only). */
+    private var speedBeforePause: Double? = null
+
+    /** A belt speed that differs from the shown one, and since when (see [followBelt]). */
+    private var beltCandidate: Pair<Double, Long>? = null
 
     /**
      * Start a program.
@@ -56,7 +69,11 @@ class WorkoutEngine(
         }
 
         val step = program.steps.first()
-        val accepted = sink.startWorkout(step.speedKph, step.inclinePercent)
+        val manualSpeed = !autoSpeed()
+        val startSpeed = if (manualSpeed) manualStartKph(step.speedKph, limits) else step.speedKph
+        speedBeforePause = null
+        beltCandidate = null
+        val accepted = sink.startWorkout(startSpeed, step.inclinePercent)
         if (!accepted) {
             return StartOutcome.Failed(sink.lastRefusal ?: "The treadmill refused to start.")
         }
@@ -72,11 +89,12 @@ class WorkoutEngine(
             stepRemainingMillis = step.durationMillis,
             totalElapsedMillis = 0,
             totalRemainingMillis = program.totalDurationSeconds * 1000L,
-            speedKph = step.speedKph,
+            speedKph = startSpeed,
             inclinePercent = step.inclinePercent,
             nextSpeedKph = next?.speedKph,
             nextInclinePercent = next?.inclinePercent,
             message = null,
+            speedOverride = manualSpeed,
         )
         return StartOutcome.Started(program)
     }
@@ -131,6 +149,7 @@ class WorkoutEngine(
         val state = _snapshot.value
         if (state.state != WorkoutEngineState.RUNNING) return
 
+        speedBeforePause = state.speedKph
         val accepted = sink.applyStep(0.0, state.inclinePercent)
         mutate {
             it.copy(
@@ -153,7 +172,10 @@ class WorkoutEngine(
         val program = this.program ?: return
         val step = program.steps.getOrNull(state.stepIndex) ?: return
 
-        val accepted = sink.applyStep(step.speedKph, step.inclinePercent)
+        val manualSpeed = !autoSpeed()
+        val speed = if (manualSpeed) speedBeforePause ?: manualStartKph(step.speedKph, limitsProvider()) else step.speedKph
+        beltCandidate = null
+        val accepted = sink.applyStep(speed, step.inclinePercent)
         if (!accepted) {
             fail("The treadmill refused to resume.")
             return
@@ -162,9 +184,9 @@ class WorkoutEngine(
         mutate {
             it.copy(
                 state = WorkoutEngineState.RUNNING,
-                speedKph = step.speedKph,
+                speedKph = speed,
                 inclinePercent = step.inclinePercent,
-                speedOverride = false,
+                speedOverride = manualSpeed,
                 inclineOverride = false,
                 message = null,
             )
@@ -188,6 +210,7 @@ class WorkoutEngine(
         val check = limitsProvider().checkSpeed(speedKph)
         if (check is LimitCheck.Refused) return check
 
+        beltCandidate = null
         val accepted = sink.applyStep(speedKph, state.inclinePercent)
         if (!accepted) {
             mutate { it.copy(message = "The treadmill refused the speed change.") }
@@ -222,7 +245,7 @@ class WorkoutEngine(
         val check = limits.checkIncline(inclinePercent)
         if (check is LimitCheck.Refused) return check
 
-        val accepted = sink.applyStep(state.speedKph, inclinePercent)
+        val accepted = send(state.speedKph, inclinePercent)
         if (!accepted) {
             mutate { it.copy(message = "The treadmill refused the incline change.") }
             return LimitCheck.Refused(Refusal.MACHINE_NOT_ARMED)
@@ -242,6 +265,8 @@ class WorkoutEngine(
     suspend fun resetToProgram(): Boolean {
         val state = _snapshot.value
         if (state.state != WorkoutEngineState.RUNNING) return false
+        // With the speed left to the runner there is only the incline to go back to.
+        if (!autoSpeed()) return resetInclineToProgram()
         val step = program?.steps?.getOrNull(state.stepIndex) ?: return false
 
         val accepted = sink.applyStep(step.speedKph, step.inclinePercent)
@@ -265,7 +290,7 @@ class WorkoutEngine(
     /** Return only the speed to the current step's programmed value; the incline stays as it is. */
     suspend fun resetSpeedToProgram(): Boolean {
         val state = _snapshot.value
-        if (state.state != WorkoutEngineState.RUNNING) return false
+        if (state.state != WorkoutEngineState.RUNNING || !autoSpeed()) return false
         val step = program?.steps?.getOrNull(state.stepIndex) ?: return false
         if (!sink.applyStep(step.speedKph, state.inclinePercent)) {
             mutate { it.copy(message = "The treadmill refused the speed change.") }
@@ -280,13 +305,52 @@ class WorkoutEngine(
         val state = _snapshot.value
         if (state.state != WorkoutEngineState.RUNNING) return false
         val step = program?.steps?.getOrNull(state.stepIndex) ?: return false
-        if (!sink.applyStep(state.speedKph, step.inclinePercent)) {
+        if (!send(state.speedKph, step.inclinePercent)) {
             mutate { it.copy(message = "The treadmill refused the incline change.") }
             return false
         }
         mutate { it.copy(inclinePercent = step.inclinePercent, inclineOverride = false, message = null) }
         return true
     }
+
+    /**
+     * The program has just stopped setting the speed: the belt stays at the speed it has, and from
+     * now on only the runner changes it. Nothing is sent.
+     */
+    fun keepCurrentSpeed() {
+        beltCandidate = null
+        mutate { if (it.isActive) it.copy(speedOverride = true) else it }
+    }
+
+    /**
+     * What the belt is really doing, called regularly. While the runner sets the speed, a change made
+     * with the treadmill's own buttons becomes the workout's speed too, once the belt has held it for
+     * [BELT_STEADY_MILLIS] (so not while it is still speeding up or slowing down). Nothing is sent.
+     */
+    fun followBelt(beltKph: Double?, nowMillis: Long) {
+        val state = _snapshot.value
+        if (!state.isRunning || autoSpeed() || beltKph == null || beltKph < BELT_MOVING_KPH ||
+            abs(beltKph - state.speedKph) < BELT_CHANGE_KPH
+        ) {
+            beltCandidate = null
+            return
+        }
+        val candidate = beltCandidate
+        if (candidate == null || abs(candidate.first - beltKph) > BELT_WOBBLE_KPH) {
+            beltCandidate = beltKph to nowMillis
+        } else if (nowMillis - candidate.second >= BELT_STEADY_MILLIS) {
+            beltCandidate = null
+            mutate { if (it.isRunning) it.copy(speedKph = beltKph) else it }
+        }
+    }
+
+    /** Send a step: with the speed left to the runner, only its incline. */
+    private suspend fun send(speedKph: Double, inclinePercent: Double): Boolean =
+        if (autoSpeed()) sink.applyStep(speedKph, inclinePercent) else sink.applyIncline(inclinePercent)
+
+    /** A slow walk to step on at, never faster than the program would have started. */
+    private fun manualStartKph(programKph: Double, limits: SafetyLimits): Double =
+        minOf(programKph, maxOf(MANUAL_START_KPH, limits.machineMinSpeedKph ?: 0.0))
 
     /** Move to the next step immediately. */
     suspend fun skip() {
@@ -352,10 +416,10 @@ class WorkoutEngine(
         val step = program.steps[index]
         val inStep = target - start
         // Manual speed or incline is kept across the jump, as at a step change.
-        val seekSpeed = if (state.speedOverride) state.speedKph else step.speedKph
+        val seekSpeed = if (state.speedOverride || !autoSpeed()) state.speedKph else step.speedKph
         val seekIncline = if (state.inclineOverride) state.inclinePercent else step.inclinePercent
         if (state.state == WorkoutEngineState.RUNNING && index != state.stepIndex) {
-            if (!sink.applyStep(seekSpeed, seekIncline)) {
+            if (!send(seekSpeed, seekIncline)) {
                 fail("The treadmill refused the step change.")
                 return
             }
@@ -397,7 +461,9 @@ class WorkoutEngine(
         val current = _snapshot.value
         val coolDown = coolDownFor(current)?.fitTo(limitsProvider()) ?: return false
         val first = coolDown.steps.firstOrNull() ?: return false
-        if (!sink.applyStep(first.speedKph, first.inclinePercent)) return false
+        // With the speed left to the runner, the cool-down only levels the deck and keeps the time.
+        val manualSpeed = !autoSpeed()
+        if (!send(first.speedKph, first.inclinePercent)) return false
         program = coolDown
         val next = coolDown.steps.getOrNull(1)
         mutate {
@@ -409,11 +475,11 @@ class WorkoutEngine(
                 stepRemainingMillis = first.durationMillis,
                 // The clock carries on from the workout, so time, history and summary include it.
                 totalRemainingMillis = coolDown.totalDurationSeconds * 1000L,
-                speedKph = first.speedKph,
+                speedKph = if (manualSpeed) it.speedKph else first.speedKph,
                 inclinePercent = first.inclinePercent,
                 nextSpeedKph = next?.speedKph,
                 nextInclinePercent = next?.inclinePercent,
-                speedOverride = false,
+                speedOverride = manualSpeed,
                 inclineOverride = false,
                 message = null,
             )
@@ -480,9 +546,9 @@ class WorkoutEngine(
         // A speed or incline the runner set by hand stays until they choose to follow the program
         // again (user request 2026-11-24): the new step only brings what was not overridden.
         val now = _snapshot.value
-        val speed = if (now.speedOverride) now.speedKph else step.speedKph
+        val speed = if (now.speedOverride || !autoSpeed()) now.speedKph else step.speedKph
         val incline = if (now.inclineOverride) now.inclinePercent else step.inclinePercent
-        val accepted = sink.applyStep(speed, incline)
+        val accepted = send(speed, incline)
         if (!accepted) {
             fail("The treadmill refused the next step.")
             return false
@@ -529,6 +595,15 @@ class WorkoutEngine(
     private companion object {
         // No decline unless the machine reports one: the T 6.5 refuses anything below 0 %.
         const val DEFAULT_MIN_INCLINE_PERCENT = 0.0
+
+        /** Where the belt starts when the runner sets the speed: 1 mph. */
+        const val MANUAL_START_KPH = 1.609344
+
+        /** Following the treadmill's own buttons: a smaller difference is only rounding. */
+        const val BELT_CHANGE_KPH = 0.15
+        const val BELT_WOBBLE_KPH = 0.05
+        const val BELT_MOVING_KPH = 0.3
+        const val BELT_STEADY_MILLIS = 4_000L
     }
 }
 
@@ -568,6 +643,9 @@ interface WorkoutCommandSink {
 
     /** Change the running workout's speed and incline, together. */
     suspend fun applyStep(speedKph: Double, inclinePercent: Double): Boolean
+
+    /** Change only the running workout's incline: nothing about the speed is sent. */
+    suspend fun applyIncline(inclinePercent: Double): Boolean
 
     /** Stop the workout. */
     suspend fun stopWorkout(): Boolean

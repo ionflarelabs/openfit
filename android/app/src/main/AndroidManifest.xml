@@ -74,6 +74,11 @@
         <package android:name="com.aspiro.tidal" />
         <package android:name="com.soundcloud.android" />
         <package android:name="com.audible.application" />
+        <!-- Their separate apps for Android TV and Google TV (issue #5). -->
+        <package android:name="com.spotify.tv.android" />
+        <package android:name="com.google.android.youtube.tvmusic" />
+        <package android:name="com.amazon.music.tv" />
+        <package android:name="com.pandora.android.atv" />
     </queries>
 
     <application

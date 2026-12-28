@@ -58,3 +58,24 @@ fun Modifier.remoteTextField(): Modifier = composed {
             }
         }
 }
+
+/**
+ * A slider on a TV remote (issue #5): Material's slider takes Up and Down to change its value, so a
+ * remote that reached it could never leave, and the music apps listed below the sound sliders were
+ * out of reach. With the remote, Up and Down move on and Left and Right still change the value.
+ * Touch is unchanged.
+ */
+fun Modifier.remoteSlider(): Modifier = composed {
+    val inputMode = LocalInputModeManager.current
+    val focusManager = LocalFocusManager.current
+    this.onPreviewKeyEvent { e ->
+        if (inputMode.inputMode != InputMode.Keyboard) return@onPreviewKeyEvent false
+        val direction = when (e.key) {
+            Key.DirectionUp -> FocusDirection.Up
+            Key.DirectionDown -> FocusDirection.Down
+            else -> return@onPreviewKeyEvent false
+        }
+        if (e.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)
+        true
+    }
+}

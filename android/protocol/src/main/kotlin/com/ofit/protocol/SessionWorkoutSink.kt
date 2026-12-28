@@ -42,6 +42,9 @@ class SessionWorkoutSink(private val session: Session) : WorkoutCommandSink {
         return session.setSpeedAndIncline(speedKph, inclinePercent) is LimitCheck.Accepted
     }
 
+    override suspend fun applyIncline(inclinePercent: Double): Boolean =
+        session.setIncline(inclinePercent) is LimitCheck.Accepted
+
     /** Stop the workout. */
     override suspend fun stopWorkout(): Boolean {
         paused = false

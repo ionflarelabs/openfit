@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 
@@ -63,6 +64,11 @@ fun YouTubePlayer(
         factory = { context ->
             WebView(context).also { view ->
                 webView[0] = view
+                // Never focusable (issue #4): a TV remote that landed here was kept by the page, so
+                // the arrows never reached the run screen's buttons again. The page takes no touch
+                // either (the player has pointer-events:none); it is only a picture.
+                view.isFocusable = false
+                view.isFocusableInTouchMode = false
                 view.setBackgroundColor(Color.BLACK)
                 view.settings.javaScriptEnabled = true
                 view.settings.mediaPlaybackRequiresUserGesture = false
@@ -104,7 +110,8 @@ fun YouTubePlayer(
                 view.loadDataWithBaseURL(EMBEDDER_ORIGIN, playerPage(videoId, initialVolume), "text/html", "utf-8", null)
             }
         },
-        modifier = modifier,
+        // Compose's own focus search must skip the player too, not only the view system (issue #4).
+        modifier = modifier.focusProperties { canFocus = false },
     )
 
     val context = androidx.compose.ui.platform.LocalContext.current

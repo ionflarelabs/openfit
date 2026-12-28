@@ -24,6 +24,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
+ * Draws a workout screen smaller on a phone, so that all of it fits. These screens are laid out for a
+ * tablet or a TV (at least 960 x 540 dp) and do not scroll; at full size a phone cut the control bar
+ * off, and End and E-STOP were not on the screen at all (found with issue #6). Tablets and TVs are
+ * drawn as before. Pop-ups opened from the screen keep their normal size.
+ */
+@Composable
+fun FitWorkoutScreen(content: @Composable () -> Unit) {
+    val window = androidx.compose.ui.platform.LocalConfiguration.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val scale = if (window.screenWidthDp > window.screenHeightDp) {
+        minOf(1f, window.screenWidthDp / 960f, window.screenHeightDp / 540f)
+    } else {
+        minOf(1f, window.screenWidthDp / 640f)
+    }
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides
+            androidx.compose.ui.unit.Density(density.density * scale, density.fontScale),
+        content = content,
+    )
+}
+
+/**
  * The header every screen shares (after Home and Nuvio's design system): menu, back, a large title
  * with a line under it, the screen's main actions on the right, over a soft glow of the theme colour.
  */

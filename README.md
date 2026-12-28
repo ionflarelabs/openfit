@@ -10,6 +10,21 @@ and no subscription, no account and no ads.
 >
 > 💬 **Community:** questions, workouts and ideas on [r/OpenFitHome](https://www.reddit.com/r/OpenFitHome).
 
+## What's new in 0.8.1
+
+- **Set your own speed.** Turn off **Automatic speed** (in the menu, or in the video-speed menu during a
+  run) and workouts send only the incline. The belt starts at a slow walk and you set the speed, in
+  OpenFit or on the treadmill. With **Match my speed** the video follows your pace. Asked for in [ionflarelabs/openfit#7](https://github.com/ionflarelabs/openfit/issues/7).
+- **Speed check for FTMS treadmills.** Some treadmills may run faster than OpenFit asks ([ionflarelabs/openfit#7](https://github.com/ionflarelabs/openfit/issues/7)). Under
+  **Manual control**, start the belt at a walk and enter the speed the treadmill shows; OpenFit then
+  corrects every speed it sends to that treadmill. The correction can only slow the belt down. Not yet
+  tested on a real FTMS treadmill.
+- **Phones.** Devices, History and Profiles scroll on a phone held sideways, so a treadmill can be set up
+  there ([ionflarelabs/openfit#6](https://github.com/ionflarelabs/openfit/issues/6)), and the run screen shrinks to fit, with End and E-STOP always on screen.
+- **TV remotes.** The run screen's buttons can be reached with the D-pad again ([ionflarelabs/openfit#4](https://github.com/ionflarelabs/openfit/issues/4)), and Back closes
+  the menu. OpenFit now finds and opens Spotify's TV app ([ionflarelabs/openfit#5](https://github.com/ionflarelabs/openfit/issues/5)). Tested on a Google TV emulator, with a
+  stand-in for Spotify; not yet on a TV box.
+
 ## What's new in 0.8.0
 
 - **Android TV and Google TV (experimental).** OpenFit now shows up on a TV box's home screen, and every
@@ -272,7 +287,7 @@ Only one machine has been tested so far, so most rows below are "should work, pl
 | NordicTrack and ProForm incline trainers (X7i, X9i, X22i, X32i), which answer as address 0x05 | iFit console, at the address the console gives | **Experimental, untested.** |
 | iFit consoles answering as address 0x07 | iFit console | **Probably not yet**: their unlock is different and nobody has worked it out. OpenFit tries, and if the console refuses it says the model is untested and asks for a report. |
 | GlassOS consoles reachable only over USB (e.g. Commercial 1750) | – | **Not supported**: OpenFit uses Bluetooth only. |
-| Treadmills that offer FTMS (many recent models, from brands such as Domyos, Kingsmith, Sole, Horizon and Echelon; check yours lists FTMS or "Zwift compatible") | FTMS | **Experimental, untested on hardware.** Built from the FTMS specification with help from a Domyos Run 500 owner ([ionflarelabs/openfit#1](https://github.com/ionflarelabs/openfit/issues/1)). Follows the treadmill's own STOP, pause and safety key. |
+| Treadmills that offer FTMS (many recent models, from brands such as Domyos, Kingsmith, Sole, Horizon and Echelon; check yours lists FTMS or "Zwift compatible") | FTMS | **Experimental.** An owner reports that speed, incline, workouts and stop work on a Domyos Run 500 ([ionflarelabs/openfit#1](https://github.com/ionflarelabs/openfit/issues/1)). A LifeSmart treadmill works but ran faster than asked: use the **Speed check** under Manual control ([ionflarelabs/openfit#7](https://github.com/ionflarelabs/openfit/issues/7)). Follows the treadmill's own STOP, pause and safety key. |
 | Domyos treadmills that advertise FTMS but speak Domyos's own protocol | – | **Not supported yet**; OpenFit recognises them and says so. |
 | Smart bikes and trainers that offer FTMS (for example from Wahoo, Tacx, Elite, Saris and Zwift) | FTMS, target power in ERG mode | **Experimental, untested on hardware.** Connect one under Devices, and rides use it instead of the simulated bike. |
 | Bluetooth heart-rate straps, and watches that share heart rate | Heart Rate Service | Tested with a Fitbit Air; any standard strap should work. |
