@@ -34,6 +34,7 @@ class AppSettings(context: Context, prefsName: String = BASE_PREFS) {
         _units.value = initialUnits()
         _hudTiles.value = com.ofit.app.workout.HudStat.parse(prefs.getString(KEY_HUD_TILES, null))
         _hudSwapped.value = prefs.getBoolean(KEY_HUD_SWAPPED, false)
+        _autoSpeed.value = prefs.getBoolean(KEY_AUTO_SPEED, true)
     }
 
     private val _units = MutableStateFlow(initialUnits())
@@ -67,6 +68,20 @@ class AppSettings(context: Context, prefsName: String = BASE_PREFS) {
         val next = !_hudSwapped.value
         prefs.edit().putBoolean(KEY_HUD_SWAPPED, next).apply()
         _hudSwapped.value = next
+    }
+
+    private val _autoSpeed = MutableStateFlow(prefs.getBoolean(KEY_AUTO_SPEED, true))
+
+    /**
+     * Whether workouts set the belt's speed. Off (issue #7): the runner sets every speed and a
+     * workout only sets the incline. Change it through WorkoutManager.setAutoSpeed, which also
+     * tells a running workout.
+     */
+    val autoSpeed: StateFlow<Boolean> = _autoSpeed.asStateFlow()
+
+    fun setAutoSpeed(on: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_SPEED, on).apply()
+        _autoSpeed.value = on
     }
 
     private val _legalAccepted = MutableStateFlow(globalPrefs.getInt(KEY_LEGAL, 0) >= com.ofit.app.ui.Legal.VERSION)
@@ -118,6 +133,7 @@ class AppSettings(context: Context, prefsName: String = BASE_PREFS) {
         private const val KEY_INSTALL_ID = "install_id"
         private const val KEY_HUD_TILES = "hud_tiles"
         private const val KEY_HUD_SWAPPED = "hud_swapped"
+        private const val KEY_AUTO_SPEED = "auto_speed"
         private const val KEY_FULLSCREEN = "fullscreen"
         private const val KEY_LEGAL = "legal_accepted_version"
     }

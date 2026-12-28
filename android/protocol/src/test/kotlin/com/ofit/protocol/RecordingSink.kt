@@ -29,6 +29,11 @@ class RecordingSink : WorkoutCommandSink {
         return applyResult
     }
 
+    override suspend fun applyIncline(inclinePercent: Double): Boolean {
+        calls += SinkCall.Incline(inclinePercent)
+        return applyResult
+    }
+
     override suspend fun stopWorkout(): Boolean {
         calls += SinkCall.Stop
         return stopResult
@@ -42,6 +47,9 @@ sealed interface SinkCall {
 
     /** Change speed and incline together. */
     data class Apply(val speedKph: Double, val inclinePercent: Double) : SinkCall
+
+    /** Change the incline only; the speed is left alone. */
+    data class Incline(val inclinePercent: Double) : SinkCall
 
     /** Stop the machine. */
     data object Stop : SinkCall

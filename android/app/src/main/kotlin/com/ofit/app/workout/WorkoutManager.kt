@@ -32,6 +32,8 @@ class WorkoutManager(
     session: Session,
     limitsProvider: () -> SafetyLimits,
     private val onMessage: (String?) -> Unit,
+    /** The user's settings; read only once a workout is started or running. */
+    private val settings: () -> com.ofit.app.settings.AppSettings,
 ) {
 
     private val appContext = context.applicationContext
@@ -125,6 +127,9 @@ class WorkoutManager(
         override suspend fun applyStep(speedKph: Double, inclinePercent: Double): Boolean =
             activeSink.applyStep(speedKph, inclinePercent)
 
+        override suspend fun applyIncline(inclinePercent: Double): Boolean =
+            activeSink.applyIncline(inclinePercent)
+
         override suspend fun stopWorkout(): Boolean = activeSink.stopWorkout()
     }
 
@@ -142,7 +147,19 @@ class WorkoutManager(
             if (from != null && snapshot.totalElapsedMillis / 1000 >= from - 1) null
             else com.ofit.protocol.CoolDown.build(snapshot.speedKph, if (previewMode) NO_TREADMILL_LIMITS else limitsProvider())
         },
+        // With no treadmill the program's speeds are only suggestions on screen, so they always show.
+        autoSpeed = { previewMode || settings().autoSpeed.value },
     )
+
+    /**
+     * Turn "Automatic speed" on or off (issue #7), also during a workout. Off, the belt keeps the
+     * speed it has and only the runner changes it; on again, it goes back to the program's speed.
+     */
+    fun setAutoSpeed(on: Boolean) {
+        settings().setAutoSpeed(on)
+        if (previewMode) return
+        if (on) scope.launch { engine.resetSpeedToProgram() } else engine.keepCurrentSpeed()
+    }
 
     private val _startProblem = MutableStateFlow<String?>(null)
 

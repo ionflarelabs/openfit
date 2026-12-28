@@ -119,6 +119,9 @@ fun WorkoutRunScreen(
     chosenRate: Float = playbackRate,
     matchSpeed: Boolean = false,
     onMatchSpeed: (Boolean) -> Unit = {},
+    /** Whether the workout sets the belt's speed; off, only its incline (issue #7). */
+    autoSpeed: Boolean = true,
+    onAutoSpeed: (Boolean) -> Unit = {},
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -665,6 +668,8 @@ fun WorkoutRunScreen(
             chosenRate = chosenRate,
             matchSpeed = matchSpeed,
             onMatchSpeed = onMatchSpeed,
+            autoSpeed = autoSpeed,
+            onAutoSpeed = onAutoSpeed,
             skipIntro = if (hasBounds) skipIntro else null,
             onVideoTap = videoTap,
             onSkipIntro = { on ->
@@ -763,6 +768,7 @@ fun WorkoutRunScreen(
         if (snapshot.isCoolingDown) {
             CoolDownBanner(
                 noTreadmill = preview,
+                autoSpeed = autoSpeed,
                 snapshot = snapshot,
                 onEnd = onAbandon,
                 modifier = Modifier
@@ -818,6 +824,8 @@ private fun CoolDownBanner(
     modifier: Modifier = Modifier,
     /** No treadmill: there is no belt, so the wording says the walk ends instead. */
     noTreadmill: Boolean = false,
+    /** Off: the belt keeps the runner's speed, so nothing slows down by itself. */
+    autoSpeed: Boolean = true,
 ) {
     val units = com.ofit.app.settings.LocalUnits.current
     androidx.compose.foundation.layout.Row(
@@ -848,7 +856,8 @@ private fun CoolDownBanner(
                 fontSize = 34.sp,
             )
             Text(
-                "Easy walk at ${units.speedText(snapshot.speedKph)}, flat. Slows each minute, then " +
+                if (!autoSpeed && !noTreadmill) "Flat, at your own speed: slow down when you are ready. The belt stops at the end."
+                else "Easy walk at ${units.speedText(snapshot.speedKph)}, flat. Slows each minute, then " +
                     if (noTreadmill) "the workout ends." else "the belt stops.",
                 color = androidx.compose.ui.graphics.Color(0xCCFFFFFF),
             )

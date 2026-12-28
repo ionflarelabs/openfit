@@ -25,6 +25,9 @@ class PreviewWorkoutSink : WorkoutCommandSink {
     /** Accept the step. Nothing is sent anywhere. */
     override suspend fun applyStep(speedKph: Double, inclinePercent: Double): Boolean = true
 
+    /** Accept the incline. Nothing is sent anywhere. */
+    override suspend fun applyIncline(inclinePercent: Double): Boolean = true
+
     /** Accept the stop. Nothing is sent anywhere. */
     override suspend fun stopWorkout(): Boolean = true
 }

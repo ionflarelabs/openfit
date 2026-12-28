@@ -111,12 +111,13 @@ class TreadmillController(context: Context) {
         session = session,
         limitsProvider = { _limits.value },
         onMessage = { message -> _message.value = message },
+        settings = { settings },
     )
 
     /** Drives an FTMS treadmill through the same safety limits as the console (issue #1). */
     private val ftmsSink = com.ofit.protocol.FtmsWorkoutSink(
         // Always the treadmill's current link (a bike that connected takes the old one away).
-        control = com.ofit.protocol.FtmsControl { payload -> ftmsTransport.send(payload) },
+        control = com.ofit.protocol.FtmsControl { payload -> sendFtms(payload) },
         limits = { _limits.value },
         readiness = { holder.state.value.readiness },
         arm = {
@@ -125,7 +126,24 @@ class TreadmillController(context: Context) {
                 if (granted) holder.update { it.copy(readiness = MachineReadiness.ARMED, safetyKeyOut = false) }
             }
         },
+        correction = { _speedCorrection.value },
     )
+
+    private val _speedCorrection = MutableStateFlow(com.ofit.protocol.SpeedCorrection.NONE)
+
+    /** How the connected FTMS treadmill misreads speeds (issue #7); NONE when it does not. */
+    val speedCorrection: StateFlow<com.ofit.protocol.SpeedCorrection> = _speedCorrection.asStateFlow()
+
+    /** The last speed number the FTMS treadmill accepted, and the last one it reported, as sent over the air. */
+    @Volatile private var ftmsSentKph: Double? = null
+    @Volatile private var ftmsReportedKph: Double? = null
+
+    /** Every command to an FTMS treadmill goes through here, so the last accepted speed is known. */
+    private suspend fun sendFtms(payload: ByteArray): com.ofit.protocol.Ftms.Response {
+        val answer = ftmsTransport.send(payload)
+        if (answer.accepted) com.ofit.protocol.Ftms.targetSpeedIn(payload)?.let { ftmsSentKph = it }
+        return answer
+    }
 
     /** The people who use this tablet; each has their own settings, strap and history. */
     val profiles = com.ofit.app.profile.ProfileManager(appContext)
@@ -254,6 +272,7 @@ class TreadmillController(context: Context) {
                 // While the video is held (an ad), the program's clock stands still: no step changes.
                 // Playback speed runs the program's clock faster or slower, with the video.
                 workouts.updateEffectiveRate(holder.state.value.displayedSpeedKph)
+                workouts.engine.followBelt(holder.state.value.actualSpeedKph, now)
                 val scaled = (elapsed * workouts.effectiveRate.value).toLong()
                 runCatching { workouts.engine.tick(if (workouts.videoHeld.value) 0 else scaled) }
             }
@@ -319,6 +338,8 @@ class TreadmillController(context: Context) {
         const val KEY_NO_TREADMILL = "no_treadmill"
         const val KEY_SHARE_FTMS = "share_ftms"
         const val DEMO_TICK_MILLIS = 250L
+        /** How a treadmill misreads speeds, by its address: "command/report" (SpeedCorrection). */
+        const val SPEED_CORRECTION = "speed_correction:"
         const val SAVED_ADDRESS = "address"
         const val SAVED_NAME = "name"
         /** Domyos's own protocol service; a Domyos offering it is not really FTMS (qdomyos-zwift). */
@@ -599,6 +620,9 @@ class TreadmillController(context: Context) {
                         adoptBike(device)
                         return@onSuccess
                     }
+                    _speedCorrection.value = loadSpeedCorrection(device.address)
+                    ftmsSentKph = null
+                    ftmsReportedKph = null
                     connectedFtms = true
                     workouts.ftmsSink = ftmsSink
                     val speed = ftmsTransport.speedRange.value
@@ -611,7 +635,7 @@ class TreadmillController(context: Context) {
                             deviceInfo = com.ofit.protocol.DeviceInfo(),
                             isFtms = true,
                             maxSpeedKph = speed?.max ?: it.maxSpeedKph,
-                            minSpeedKph = speed?.min ?: it.minSpeedKph,
+                            minSpeedKph = speed?.let { range -> _speedCorrection.value.realMinimum(range.min) } ?: it.minSpeedKph,
                             maxInclinePercent = incline?.max ?: it.maxInclinePercent,
                             minInclinePercent = incline?.min ?: it.minInclinePercent,
                         )
@@ -670,8 +694,9 @@ class TreadmillController(context: Context) {
             launch {
                 ftmsTransport.notifications.collect { bytes ->
                     val data = joiner.accept(bytes) ?: return@collect
+                    data.speedKph?.let { ftmsReportedKph = it }
                     holder.update { state ->
-                        val speed = data.speedKph ?: state.actualSpeedKph
+                        val speed = data.speedKph?.let(_speedCorrection.value::fromReport) ?: state.actualSpeedKph
                         state.copy(
                             actualSpeedKph = speed,
                             actualInclinePercent = data.inclinationPercent ?: state.actualInclinePercent,
@@ -727,6 +752,53 @@ class TreadmillController(context: Context) {
         } else if (event == com.ofit.protocol.Ftms.MachineEvent.PAUSED_BY_USER && workouts.snapshot.value.isActive) {
             workouts.pause()
         }
+    }
+
+    /**
+     * The runner read [displayKph] off the treadmill's own display while the belt ran steadily: work
+     * out how the treadmill misreads speeds, remember it for this treadmill, and send the wanted speed
+     * again, corrected. That can only slow the belt down (see SpeedCorrection).
+     */
+    fun correctSpeed(displayKph: Double) {
+        val address = connectedAddress
+        val sent = ftmsSentKph
+        if (!connectedFtms || address == null || sent == null || holder.state.value.workoutMode != com.ofit.protocol.WorkoutMode.RUNNING) {
+            _message.value = "Start the belt and set a speed first, then compare the two displays."
+            return
+        }
+        when (val outcome = com.ofit.protocol.SpeedCorrection.from(sent, ftmsReportedKph, displayKph)) {
+            is com.ofit.protocol.SpeedCorrection.Outcome.Refused -> _message.value = outcome.reason
+            is com.ofit.protocol.SpeedCorrection.Outcome.Corrected -> {
+                val wanted = _speedCorrection.value.command * sent
+                val before = _speedCorrection.value
+                saveSpeedCorrection(address, outcome.correction)
+                if (outcome.correction.command > before.command) setSpeed(wanted)
+            }
+        }
+    }
+
+    /** Forget the correction for this treadmill. Nothing is sent: the next speed goes out as it is. */
+    fun clearSpeedCorrection() {
+        connectedAddress?.let { saveSpeedCorrection(it, com.ofit.protocol.SpeedCorrection.NONE) }
+    }
+
+    private fun saveSpeedCorrection(address: String, correction: com.ofit.protocol.SpeedCorrection) {
+        devicePrefs.edit().apply {
+            if (correction.isNone) remove(SPEED_CORRECTION + address)
+            else putString(SPEED_CORRECTION + address, "${correction.command}/${correction.report}")
+        }.apply()
+        _speedCorrection.value = correction
+        ftmsTransport.speedRange.value?.let { range ->
+            holder.update { it.copy(minSpeedKph = correction.realMinimum(range.min)) }
+        }
+        android.util.Log.i("ofit-ftms", "speed correction: $correction")
+    }
+
+    private fun loadSpeedCorrection(address: String): com.ofit.protocol.SpeedCorrection {
+        // Absent is the usual case: this treadmill reads speeds rightly.
+        val stored = devicePrefs.getString(SPEED_CORRECTION + address, null) ?: return com.ofit.protocol.SpeedCorrection.NONE
+        val (command, report) = stored.split("/").map(String::toDouble)
+        return com.ofit.protocol.SpeedCorrection(command, report)
     }
 
     /** Give the treadmill back and drop the link, whichever protocol it speaks. */
@@ -1113,7 +1185,7 @@ class TreadmillController(context: Context) {
     fun setSpeed(kph: Double) {
         scope.launch {
             if (connectedFtms) {
-                sendFtmsTarget(_limits.value.checkSpeed(kph), com.ofit.protocol.Ftms.setTargetSpeed(kph))
+                sendFtmsTarget(_limits.value.checkSpeed(kph), com.ofit.protocol.Ftms.setTargetSpeed(_speedCorrection.value.toSend(kph)))
                 return@launch
             }
             when (val result = session.setSpeed(kph)) {
@@ -1190,7 +1262,7 @@ class TreadmillController(context: Context) {
             _message.value = "Take control of the treadmill first."
             return
         }
-        val answer = runCatching { ftmsTransport.send(payload) }
+        val answer = runCatching { sendFtms(payload) }
         _message.value = when {
             answer.isFailure -> "The treadmill did not answer: ${answer.exceptionOrNull()?.message}"
             answer.getOrNull()?.accepted == false -> "The treadmill refused that change."

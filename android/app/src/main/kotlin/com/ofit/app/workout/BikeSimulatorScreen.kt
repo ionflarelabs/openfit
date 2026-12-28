@@ -1,5 +1,6 @@
 package com.ofit.app.workout
 
+import com.ofit.app.ui.theme.remoteSlider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -177,7 +178,7 @@ fun BikeSimulatorScreen(ftpWatts: Int?, weightKg: Double?, onBack: () -> Unit) {
             // ---- controls ----
             Column(controlsModifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Label("EFFORT  ${targetWatts.toInt()} W")
-                Slider(value = targetWatts, onValueChange = { targetWatts = it; intervals = false }, valueRange = 0f..500f, steps = 99)
+                Slider(modifier = Modifier.remoteSlider(), value = targetWatts, onValueChange = { targetWatts = it; intervals = false }, valueRange = 0f..500f, steps = 99)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     (1..6).forEach { z ->
                         Box(
@@ -188,9 +189,9 @@ fun BikeSimulatorScreen(ftpWatts: Int?, weightKg: Double?, onBack: () -> Unit) {
                     }
                 }
                 Label("CADENCE  ${targetCadence.toInt()} rpm")
-                Slider(value = targetCadence, onValueChange = { targetCadence = it }, valueRange = 40f..130f)
+                Slider(modifier = Modifier.remoteSlider(), value = targetCadence, onValueChange = { targetCadence = it }, valueRange = 40f..130f)
                 Label("ROAD  ${"%+.0f".format(grade)} %")
-                Slider(value = grade, onValueChange = { grade = it }, valueRange = -8f..15f)
+                Slider(modifier = Modifier.remoteSlider(), value = grade, onValueChange = { grade = it }, valueRange = -8f..15f)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Tile(if (running) "Pause" else "Start", true) { running = !running }
                     Tile(if (pedalling) "Pedal" else "Coast", pedalling) { pedalling = !pedalling }

@@ -28,6 +28,8 @@ class FtmsWorkoutSink(
      * session does on its own Start; true once the machine is armed.
      */
     private val arm: suspend () -> Boolean = { false },
+    /** How this treadmill misreads speeds, if it does (issue #7). The limits above see real speeds. */
+    private val correction: () -> SpeedCorrection = { SpeedCorrection.NONE },
 ) : WorkoutCommandSink {
 
     @Volatile
@@ -93,6 +95,20 @@ class FtmsWorkoutSink(
         return setTargets(speedKph, inclinePercent)
     }
 
+    override suspend fun applyIncline(inclinePercent: Double): Boolean {
+        if (!ownsRun) {
+            lastRefusal = "The treadmill's own controls ended this run, so OpenFit sends it nothing more."
+            return false
+        }
+        // Speed 0 passes every speed limit: only the incline and the machine's readiness are checked.
+        val check = limits().check(0.0, inclinePercent, readiness())
+        if (check is LimitCheck.Refused) {
+            lastRefusal = check.reason.explanation
+            return false
+        }
+        return accepted(Ftms.setTargetInclination(inclinePercent))
+    }
+
     /** Stop is the one command that must get through: up to [STOP_ATTEMPTS] tries. */
     override suspend fun stopWorkout(): Boolean {
         paused = false
@@ -122,7 +138,7 @@ class FtmsWorkoutSink(
     }
 
     private suspend fun setTargets(speedKph: Double, inclinePercent: Double): Boolean =
-        accepted(Ftms.setTargetSpeed(speedKph)) && accepted(Ftms.setTargetInclination(inclinePercent))
+        accepted(Ftms.setTargetSpeed(correction().toSend(speedKph))) && accepted(Ftms.setTargetInclination(inclinePercent))
 
     /** Whether the machine accepted [payload]; a refusal or a failed link is a no, with the reason kept. */
     private suspend fun accepted(payload: ByteArray): Boolean {

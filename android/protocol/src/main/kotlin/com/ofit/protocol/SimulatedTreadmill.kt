@@ -63,6 +63,13 @@ class SimulatedTreadmill(
         return true
     }
 
+    override suspend fun applyIncline(inclinePercent: Double): Boolean {
+        if (mode != WorkoutMode.RUNNING) return false
+        targetIncline = inclinePercent.coerceIn(minInclinePercent, maxInclinePercent)
+        publish()
+        return true
+    }
+
     override suspend fun stopWorkout(): Boolean {
         mode = WorkoutMode.IDLE
         paused = false
