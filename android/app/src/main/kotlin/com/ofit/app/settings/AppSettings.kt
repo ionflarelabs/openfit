@@ -108,6 +108,19 @@ class AppSettings(context: Context, prefsName: String = BASE_PREFS) {
         _fullscreen.value = on
     }
 
+    private val _appSize = MutableStateFlow(
+        com.ofit.app.ui.AppSize.clean(globalPrefs.getInt(KEY_APP_SIZE, com.ofit.app.ui.AppSize.NORMAL)),
+    )
+
+    /** How large the app draws itself, in per cent (issue #9). For the whole device, like [fullscreen]. */
+    val appSize: StateFlow<Int> = _appSize.asStateFlow()
+
+    fun setAppSize(percent: Int) {
+        val clean = com.ofit.app.ui.AppSize.clean(percent)
+        globalPrefs.edit().putInt(KEY_APP_SIZE, clean).apply()
+        _appSize.value = clean
+    }
+
     /**
      * A random id for this install, sent with community ratings so that one install gets one vote
      * per workout. It is not tied to a person, an account or a device identifier.
@@ -135,6 +148,7 @@ class AppSettings(context: Context, prefsName: String = BASE_PREFS) {
         private const val KEY_HUD_SWAPPED = "hud_swapped"
         private const val KEY_AUTO_SPEED = "auto_speed"
         private const val KEY_FULLSCREEN = "fullscreen"
+        private const val KEY_APP_SIZE = "app_size_percent"
         private const val KEY_LEGAL = "legal_accepted_version"
     }
 }

@@ -1,6 +1,7 @@
 package com.ofit.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,27 +24,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Draws a workout screen smaller on a phone, so that all of it fits. These screens are laid out for a
- * tablet or a TV (at least 960 x 540 dp) and do not scroll; at full size a phone cut the control bar
- * off, and End and E-STOP were not on the screen at all (found with issue #6). Tablets and TVs are
- * drawn as before. Pop-ups opened from the screen keep their normal size.
- */
+/** The least width, in dp, that a full row of search, filters and sorting needs. */
+private const val FILTER_ROW_DP = 1200
+
+/** A row of filters that scrolls sideways where the screen is too narrow for all of it. */
 @Composable
-fun FitWorkoutScreen(content: @Composable () -> Unit) {
-    val window = androidx.compose.ui.platform.LocalConfiguration.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val scale = if (window.screenWidthDp > window.screenHeightDp) {
-        minOf(1f, window.screenWidthDp / 960f, window.screenHeightDp / 540f)
-    } else {
-        minOf(1f, window.screenWidthDp / 640f)
-    }
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalDensity provides
-            androidx.compose.ui.unit.Density(density.density * scale, density.fontScale),
-        content = content,
-    )
-}
+fun Modifier.sidewaysWhereNarrow(): Modifier =
+    if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= FILTER_ROW_DP) this
+    else horizontalScroll(androidx.compose.foundation.rememberScrollState())
+
+/** Under this width, in dp, a header with several buttons puts them on a line of their own. */
+private const val HEADER_ROW_DP = 900
 
 /**
  * The header every screen shares (after Home and Nuvio's design system): menu, back, a large title
@@ -55,10 +46,13 @@ fun ScreenHeader(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    /** More than one or two buttons: on a phone they squeezed the title to a letter a line. */
+    manyActions: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    Row(
+    val below = manyActions && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < HEADER_ROW_DP
+    Column(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
@@ -70,6 +64,10 @@ fun ScreenHeader(
                 ),
             )
             .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+    Row(
+        Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -90,6 +88,12 @@ fun ScreenHeader(
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color(0x99FFFFFF), maxLines = 1)
             }
         }
-        actions()
+        if (!below) actions()
+    }
+    if (below) {
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) { actions() }
+    }
     }
 }

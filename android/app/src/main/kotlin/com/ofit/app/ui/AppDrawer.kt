@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -38,7 +39,9 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.material.icons.automirrored.filled.DirectionsBike
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Movie
@@ -86,6 +89,9 @@ fun AppDrawerContent(
     /** Whether workouts set the belt's speed (issue #7). */
     autoSpeed: Boolean = true,
     onAutoSpeed: (Boolean) -> Unit = {},
+    /** How large the app draws itself, in per cent (issue #9). */
+    appSize: Int = AppSize.NORMAL,
+    onAppSize: (Int) -> Unit = {},
     /** Whether the menu is open: a TV remote's focus moves into it, and back out when it shuts. */
     open: Boolean = false,
 ) {
@@ -173,6 +179,7 @@ fun AppDrawerContent(
                 autoSpeed, onAutoSpeed,
             )
             SettingSwitch("Fullscreen", "Hide the status bar and taskbar", fullscreen, onFullscreen)
+            AppSizeSetting(appSize, onAppSize)
             Spacer(Modifier.height(18.dp))
         }
     }
@@ -199,6 +206,44 @@ private fun SettingSwitch(title: String, detail: String, checked: Boolean, onCha
                 uncheckedBorderColor = Color(0x33FFFFFF),
             ),
         )
+    }
+}
+
+/** Smaller and larger, a step at a time; the whole app follows at once (issue #9). */
+@Composable
+private fun AppSizeSetting(percent: Int, onChange: (Int) -> Unit) {
+    // The menu grows with the app, which pushed these buttons off the screen between two taps.
+    val row = androidx.compose.runtime.remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val opened = androidx.compose.runtime.remember { percent }
+    var changed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(percent) {
+        if (percent != opened) changed = true
+        if (!changed) return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { }
+        row.bringIntoView()
+    }
+    // At the end of the range a button dims but stays enabled: a disabled one drops a TV remote's focus.
+    fun tint(usable: Boolean) = if (usable) OfitMenuColors.text else OfitMenuColors.muted.copy(alpha = 0.4f)
+    // The focus and press highlight takes this colour; the menu's own is black, which did not show.
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalContentColor provides OfitMenuColors.text,
+    ) {
+    Row(
+        Modifier.bringIntoViewRequester(row).padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("App size", color = OfitMenuColors.text, fontSize = 15.sp)
+            Text("Smaller or larger everywhere", color = OfitMenuColors.muted, fontSize = 12.sp)
+        }
+        androidx.compose.material3.IconButton(
+            onClick = { onChange(AppSize.clean(percent - AppSize.STEP)) },
+        ) { Icon(Icons.Filled.Remove, contentDescription = "Smaller", tint = tint(percent > AppSize.SMALLEST)) }
+        Text("$percent %", color = OfitMenuColors.text, fontSize = 15.sp)
+        androidx.compose.material3.IconButton(
+            onClick = { onChange(AppSize.clean(percent + AppSize.STEP)) },
+        ) { Icon(Icons.Filled.Add, contentDescription = "Larger", tint = tint(percent < AppSize.LARGEST)) }
+    }
     }
 }
 
