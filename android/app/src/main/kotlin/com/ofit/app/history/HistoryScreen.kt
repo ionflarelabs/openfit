@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ofit.app.settings.LocalUnits
+import com.ofit.app.ui.sidewaysWhereNarrow
 import com.ofit.protocol.HistoryEntry
 import com.ofit.protocol.HistoryTotals
 import com.ofit.protocol.UnitSystem
@@ -120,7 +121,7 @@ fun HistoryScreen(
                 }
                 // Search and filters (user request): name search, what to show, and the order.
                 if (entries.isNotEmpty()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.sidewaysWhereNarrow(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },

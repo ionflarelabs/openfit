@@ -1,5 +1,6 @@
 package com.ofit.app.workout
 
+import com.ofit.app.ui.sidewaysWhereNarrow
 import com.ofit.app.ui.theme.remoteTextField
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.runtime.collectAsState
@@ -283,19 +284,17 @@ fun WorkoutListScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
+    // A phone on its side is so short that the header and the filters left the list no room: there they
+    // scroll away with it. They stay part of the grid even when nothing matches, so that the search
+    // field is not rebuilt, and the keyboard shut, in the middle of a word.
+    val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < SHORT_SCREEN_DP
+    val top: @Composable () -> Unit = {
         // Header: title, count and the main actions, kept compact.
         com.ofit.app.ui.ScreenHeader(
             "Workouts",
             "${workouts.size} runs · ${rides.size} rides",
             onBack = onBack,
+            manyActions = true,
         ) {
             Button(onClick = { choosingTemplate = true }) {
                 Icon(Icons.Filled.Add, contentDescription = null)
@@ -320,7 +319,7 @@ fun WorkoutListScreen(
         }
 
         // Search and sort.
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.sidewaysWhereNarrow(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -351,7 +350,7 @@ fun WorkoutListScreen(
             }
         }
         // Sport, effort and type.
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.sidewaysWhereNarrow(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf("All", "Run", "Ride").forEach { option ->
                 androidx.compose.material3.FilterChip(selected = sport == option, onClick = { sport = option; lastSport = option }, label = { Text(option) })
             }
@@ -364,7 +363,8 @@ fun WorkoutListScreen(
                 androidx.compose.material3.FilterChip(selected = kindFilter == option, onClick = { kindFilter = option }, label = { Text(option) })
             }
         }
-
+    }
+    val nothing: @Composable () -> Unit = {
         if (workouts.isEmpty() && sport == "Run") {
             Column(
                 Modifier.fillMaxWidth().padding(top = 48.dp),
@@ -378,10 +378,22 @@ fun WorkoutListScreen(
                     OutlinedButton(onClick = onFindVideo) { Text("From a video") }
                 }
             }
-            return@Column
-        }
-        if (shown.isEmpty()) {
+        } else {
             Text(if (query.isBlank()) "No workouts match these filters." else "Nothing matches \"$query\".", style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        if (!short) top()
+        if (!short && shown.isEmpty()) {
+            nothing()
             return@Column
         }
 
@@ -391,6 +403,14 @@ fun WorkoutListScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
+            if (short) {
+                item(key = "top", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { top() }
+                }
+                if (shown.isEmpty()) {
+                    item(key = "nothing", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { nothing() }
+                }
+            }
             gridItems(shown, key = { if (it is SavedWorkout) it.id else "ride:" + (it as com.ofit.protocol.RideProgram).name }) { item ->
                 if (item is com.ofit.protocol.RideProgram) { RideCard(item, Modifier.fillMaxWidth()) { onPickRide(item) }; return@gridItems }
                 val saved = item as SavedWorkout
@@ -412,6 +432,9 @@ fun WorkoutListScreen(
 }
 
 private var lastSport = "All"
+
+/** Under this height, in dp, the header and filters scroll with the list. */
+private const val SHORT_SCREEN_DP = 480
 
 /** A ride's effort as the same Easy / Medium / Hard words the runs use. */
 private fun rideLevel(r: com.ofit.protocol.RideProgram): String = LEVEL_FILTERS.getOrElse(when { r.hardestPercent < 80 -> 1; r.hardestPercent < 100 -> 2; else -> 3 }) { LEVEL_FILTERS[0] }

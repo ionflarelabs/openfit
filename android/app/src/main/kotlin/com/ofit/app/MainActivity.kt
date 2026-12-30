@@ -95,8 +95,9 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.LaunchedEffect(fullscreen, screen) {
                 applyFullscreen(fullscreen || (screen is AppScreen.Run || screen is AppScreen.Ride))
             }
+            val appSize by controller.settings.appSize.collectAsState()
             OfitTheme(accent = profile.accent) {
-                OfitApp(
+                com.ofit.app.ui.AppSized(appSize) { OfitApp(
                     controller = controller,
                     screen = screen,
                     onNavigate = { destination -> screen = destination },
@@ -107,7 +108,7 @@ class MainActivity : ComponentActivity() {
                             permissionLauncher.launch(permissions)
                         }
                     },
-                )
+                ) }
             }
         }
     }

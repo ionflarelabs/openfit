@@ -256,6 +256,7 @@ fun OfitApp(
     val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
     val drawerScope = androidx.compose.runtime.rememberCoroutineScope()
     val fullscreenSetting by controller.settings.fullscreen.collectAsStateWithLifecycle()
+    val appSize by controller.settings.appSize.collectAsStateWithLifecycle()
     // The menu is on every screen (user request). From a running workout, leaving asks first.
     val menuAllowed = true
     val openMenu: (() -> Unit)? = if (menuAllowed) ({ drawerScope.launch { drawerState.open() } }) else null
@@ -299,6 +300,8 @@ fun OfitApp(
                     },
                     onUnits = controller.settings::setUnits,
                     onFullscreen = controller.settings::setFullscreen,
+                    appSize = appSize,
+                    onAppSize = controller.settings::setAppSize,
                     open = drawerState.targetValue == androidx.compose.material3.DrawerValue.Open,
                 )
             }

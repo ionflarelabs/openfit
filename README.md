@@ -10,121 +10,15 @@ and no subscription, no account and no ads.
 >
 > 💬 **Community:** questions, workouts and ideas on [r/OpenFitHome](https://www.reddit.com/r/OpenFitHome).
 
-## What's new in 0.8.1
+## What's new in 0.8.2
 
-- **Set your own speed.** Turn off **Automatic speed** (in the menu, or in the video-speed menu during a
-  run) and workouts send only the incline. The belt starts at a slow walk and you set the speed, in
-  OpenFit or on the treadmill. With **Match my speed** the video follows your pace. Asked for in [ionflarelabs/openfit#7](https://github.com/ionflarelabs/openfit/issues/7).
-- **Speed check for FTMS treadmills.** Some treadmills may run faster than OpenFit asks ([ionflarelabs/openfit#7](https://github.com/ionflarelabs/openfit/issues/7)). Under
-  **Manual control**, start the belt at a walk and enter the speed the treadmill shows; OpenFit then
-  corrects every speed it sends to that treadmill. The correction can only slow the belt down. Not yet
-  tested on a real FTMS treadmill.
-- **Phones.** Devices, History and Profiles scroll on a phone held sideways, so a treadmill can be set up
-  there ([ionflarelabs/openfit#6](https://github.com/ionflarelabs/openfit/issues/6)), and the run screen shrinks to fit, with End and E-STOP always on screen.
-- **TV remotes.** The run screen's buttons can be reached with the D-pad again ([ionflarelabs/openfit#4](https://github.com/ionflarelabs/openfit/issues/4)), and Back closes
-  the menu. OpenFit now finds and opens Spotify's TV app ([ionflarelabs/openfit#5](https://github.com/ionflarelabs/openfit/issues/5)). Tested on a Google TV emulator, with a
-  stand-in for Spotify; not yet on a TV box.
+- **App size.** Make everything smaller or larger, from 60 % to 140 %, with **App size** at the bottom of the
+  menu; useful when you mirror a phone to a treadmill's screen. The run screen always keeps End and E-STOP
+  in view. Pop-ups keep their normal size. Asked for in
+  [ionflarelabs/openfit#9](https://github.com/ionflarelabs/openfit/issues/9).
+- **Workouts and Training plans fit phones.** Their buttons, filters and titles no longer get squeezed or cut off.
 
-## What's new in 0.8.0
-
-- **Android TV and Google TV (experimental).** OpenFit now shows up on a TV box's home screen, and every
-  screen can be used with a remote: a clear focus ring shows where you are, search fields no longer trap
-  the arrow keys, and the menu, cards and buttons can all be reached with the D-pad. Pressing OK on the
-  remote can't start or pause a run by accident; the seek bar skips 30 seconds with left and right.
-  Asked for in [ionflarelabs/openfit#2](https://github.com/ionflarelabs/openfit/issues/2); tested with a
-  D-pad on a tablet, not yet on a TV box.
-
-## What's new in 0.7.0
-
-- **Standard FTMS treadmills (experimental).** Treadmills that speak the Bluetooth Fitness Machine
-  Service, such as many Domyos, Kingsmith, Sole and Horizon models, can now be found, connected and
-  driven, with the same safety limits as NordicTrack. OpenFit follows the treadmill's own STOP, pause
-  and safety key, and takes control again at each start. Built with a Domyos Run 500 owner
-  ([ionflarelabs/openfit#1](https://github.com/ionflarelabs/openfit/issues/1)); not yet tested on hardware.
-- **Smart bikes and trainers (experimental).** Connect an FTMS bike or trainer under Devices, and rides
-  use it instead of the simulated bike: power, cadence and speed come from the bike, and the workout's
-  target power is set in ERG mode.
-- **More NordicTrack and ProForm consoles.** OpenFit now talks to the address the console gives, so
-  incline trainers such as the X22i can be reached. A console OpenFit hasn't been tested on says so.
-- **A supported-machines table** under [Works with](#works-with): what is tested, what should work,
-  and what isn't supported yet.
-
-## What's new in 0.6.1
-
-- **Safer Stop on NordicTrack and ProForm consoles.** A Stop (or a speed or incline change) that the
-  console blocked for security is now re-sent after unlocking, and reported as failed if it still
-  doesn't go through; before, it could be reported as done with the belt still running. Answers from
-  the console are matched more strictly, so a late answer can never confirm a later command. Warm-up,
-  cool-down and resume now count as the belt moving. Tested on a NordicTrack T 6.5.
-
-## What's new in 0.6.0
-
-- **Series.** Numbered sets of video workouts that belong together, done in any order and at your own
-  pace, with no weeks to keep to. Six come built in, each with a hand-checked walking, running or hiking
-  video for every stop:
-  - **Walk to run: Portugal** (30 workouts, beginner): from walking to 20 minutes of running, Porto to Lisbon.
-  - **Italy on foot** (20, beginner): brisk walks from Rome to Turin, some over gentle hills.
-  - **Run Japan** (20, intermediate): easy runs, tempo runs and intervals from Tokyo to Okinawa.
-  - **5K through Spain** (16, beginner): run-walk building to a full 5 km, Barcelona to Santiago.
-  - **Swiss Alps hikes** (15, intermediate): uphill walks at 5 to 10 % incline, Zermatt to Gornergrat.
-  - **National parks hikes** (16, advanced): rolling trails and long climbs in the American West.
-
-  Each series shows every video with its number, length and a tick once done, and suggests what's up
-  next. Search the Series menu and filter it by type, level and where a series came from.
-- **Make and share your own series** from your saved workouts, and find other people's in the
-  community library. Keep one on the tablet, or report one. Shared series pass the same automatic checks
-  as shared workouts.
-
-### 0.5.0
-
-- **Share with Zwift and other apps.** A switch on Devices makes the tablet show up as a Bluetooth
-  treadmill ("OpenFit Treadmill") that Zwift, Kinomap and other fitness apps can pair with. It sends
-  speed, incline, distance, time and heart rate, and is **read-only**: it offers no way to set speed or
-  incline, so nothing outside OpenFit can move the belt. Tested during a real workout. Needs the
-  Bluetooth "advertise" permission, which the switch asks for.
-- **Safer starts.** OpenFit notices when the safety key is out (the console only reports it in short
-  bursts, so it is held for a few seconds) and will not start the belt until it is back, saying why. A
-  treadmill that has gone to sleep on its own is woken before a start. Holding a finger on the video
-  never starts or pauses a workout; only a quick tap does.
-- **Move the coach.** Press and hold the coach, then drag her anywhere; she turns towards the middle
-  the further out she stands, and stays where you put her. "Put the coach back" is in the coach menu.
-- **Coach calls out each kilometre or mile** as you pass it.
-- **GPX routes there and back.** A route that ends away from its start can be walked out and home; the
-  climbs on the way out are the descents on the way back.
-- **A steadier graph.** The workout graph is fixed to your treadmill's range, so a harder or easier
-  intensity moves the lines, not the scale.
-- **End** works before a workout starts (it just closes the screen), and a treadmill you stopped
-  using from its own buttons no longer leaves the workout screen stuck in No equipment mode.
-
-### 0.4.0
-
-- **Cycling (simulated bike).** Ride structured workouts (endurance, tempo, sweet spot, threshold,
-  VO2 max, over-unders and more) as a share of your FTP, with power zones, cadence, resistance and
-  incline cards, independent graphs for each, and a cyclist coach on a road bike. A real bike comes
-  later; until then the **Bike simulator** lets you try everything. It is a made-up bike, so nothing
-  is sent to a machine.
-- **Virtual routes for runs and rides.** Twelve 3D landscapes, now with Tuscan hills and a tropical
-  jungle: new trees, bushes, houses, sidewalks and ground textures, a sun and a moon, real hills and
-  turns in the road, and a map that follows the road. Pick one for a run or a ride.
-- **Video rides.** Ride along with a real cycling video on YouTube with your power targets over it, or
-  paste your own link.
-- **One Workouts screen.** Runs and rides in one list, with Run and Ride filters, search, sort and
-  effort filters. The ride screen has the same controls as the run screen, including the coach and
-  sound menus.
-- **Coach designer** now has bike and helmet colours.
-- The screen no longer dims while the app is open.
-- **Heart-rate monitors and equipment in pop-ups.** "Find a monitor" and "Look for equipment" open a
-  list you can read at a glance. Watches that share heart rate over Bluetooth work too (tested with a
-  Fitbit Air, which needs a few connection retries; OpenFit does them for you). "No equipment" has its
-  own card on Devices.
-
-### Earlier (0.3.0)
-
-- **Virtual trails.** No video needed: run through a 3D landscape at the time of day and in the weather
-  you pick, with hills that suit the landscape, a trail map and the coach alongside.
-- **Change the scenery as you run** with the scenery button beside the coach button.
-- **Cool-down inside the video**, GPX routes on the trail map, updates you approve, and coach volume,
-  captions, voices and saved coaches.
+Earlier versions: see the [release notes](https://github.com/ionflarelabs/openfit/releases).
 
 OpenFit talks to the treadmill console over Bluetooth Low Energy, runs speed-and-incline workouts
 (including ones made from YouTube scenery videos), and shows a full-screen workout display over the
